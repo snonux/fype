@@ -1065,11 +1065,9 @@ function_is_self_defined(Interpret *p_interpret) {
    return (false);
 }
 
-void
-function_process_self_defined(Interpret *p_interpret, Token *p_token_ident) {
-   Symbol *p_symbol = scope_get(p_interpret->p_scope,
-                                token_get_val(p_token_ident));
-
+/* Run the body of the function or procedure held by p_symbol. */
+static void
+_run_self_defined(Interpret *p_interpret, Symbol *p_symbol) {
    switch (symbol_get_sym(p_symbol)) {
    case SYM_PROCEDURE:
    {
@@ -1116,6 +1114,18 @@ function_process_self_defined(Interpret *p_interpret, Token *p_token_ident) {
    }
    NO_DEFAULT;
    }
+}
+
+void
+function_process_self_defined(Interpret *p_interpret, Token *p_token_ident) {
+   Symbol *p_symbol = scope_get(p_interpret->p_scope,
+                                token_get_val(p_token_ident));
+
+   /* The body may undef its own name, or call something that does. Mark the
+    * symbol as running, so its body stays valid until this call returns. */
+   symbol_call_begin(p_symbol);
+   _run_self_defined(p_interpret, p_symbol);
+   symbol_call_end(p_symbol);
 }
 
 void

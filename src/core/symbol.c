@@ -30,13 +30,17 @@ symbol_new(SymbolType sym, void *p_val) {
    p_symbol->sym = sym;
    p_symbol->p_val = p_val;
    p_symbol->i_refs = 1;
+   p_symbol->i_calls = 0;
 
    return p_symbol;
 }
 
-void
-symbol_delete(Symbol *p_symbol) {
-   if (--p_symbol->i_refs == 0) {
+/* Free the symbol once no name is bound to it and no call runs its body.
+ * A running call walks the body's token list in place, so freeing the list
+ * as soon as the last name is gone would pull it from under that call. */
+static void
+_symbol_free_unused(Symbol *p_symbol) {
+   if (p_symbol->i_refs == 0 && p_symbol->i_calls == 0) {
       switch (symbol_get_sym(p_symbol)) {
       case SYM_PROCEDURE:
       {
@@ -56,6 +60,29 @@ symbol_delete(Symbol *p_symbol) {
       }
       free(p_symbol);
    }
+}
+
+/* Drop one name of the symbol. If calls are still running its body, the
+ * last of them to return frees it, see symbol_call_end(). */
+void
+symbol_delete(Symbol *p_symbol) {
+   --p_symbol->i_refs;
+   _symbol_free_unused(p_symbol);
+}
+
+/* Every call of a function or procedure is bracketed by symbol_call_begin()
+ * and symbol_call_end(), so its body outlives an 'undef' until the call
+ * returns. Calls are not counted in i_refs, because a running call is not a
+ * synonym and must not change what 'syms' reports. */
+void
+symbol_call_begin(Symbol *p_symbol) {
+   ++p_symbol->i_calls;
+}
+
+void
+symbol_call_end(Symbol *p_symbol) {
+   --p_symbol->i_calls;
+   _symbol_free_unused(p_symbol);
 }
 
 void

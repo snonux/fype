@@ -33,11 +33,14 @@ void     funcdef_delete(FuncDef *p_funcdef);
 typedef struct {
    SymbolType sym;
    void *p_val;
-   unsigned i_refs;
+   unsigned i_refs;  /* names bound to this symbol, reported by 'syms' */
+   unsigned i_calls; /* calls currently running the body in p_val */
 } Symbol;
 
 Symbol* symbol_new(SymbolType sym, void *p_val);
 void symbol_delete(Symbol *p_symbol);
+void symbol_call_begin(Symbol *p_symbol);
+void symbol_call_end(Symbol *p_symbol);
 void symbol_cleanup_hash_syms_cb(void *p_void);
 void symbol_print(Symbol *p_symbol, char *c_key);
 void symbol_print_cb(void *p_void, char *c_key);

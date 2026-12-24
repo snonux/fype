@@ -1,6 +1,6 @@
 make[1]: Entering directory '/home/paul/git/fype'
 ===> Num of C source files		: 46
-===> Num of C source lines		:   7143 
-===> Num of Fype source examples	: 18
-===> Num of Fype source lines		:  497 
+===> Num of C source lines		:   7192
+===> Num of Fype source examples	: 19
+===> Num of Fype source lines		:  519
 make[1]: Leaving directory '/home/paul/git/fype'

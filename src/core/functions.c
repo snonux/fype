@@ -558,11 +558,18 @@ _op_mult(Token *p_store, Token *p_next, TokenType tt_highest) {
    }
 }
 
-/* Division: store = next / store */
+/* Division: store = next / store
+ * p_token_op is the '/' itself. Errors are reported at its position, because
+ * the divisor may come from another line, e.g. if it is a variable. */
 static void
-_op_div(Token *p_store, Token *p_next, TokenType tt_highest) {
+_op_div(Token *p_store, Token *p_next, TokenType tt_highest,
+        Token *p_token_op) {
    switch (tt_highest) {
    case TT_INTEGER:
+      /* The CPU traps an integer division by zero, and that SIGFPE would kill
+       * the interpreter. Doubles need no check, they result in inf or nan. */
+      if (token_get_ival(p_store) == 0)
+         _FUNCTIONS_ERROR("Division by zero", p_token_op);
       token_set_ival(p_store,
                      (int) token_get_ival(p_next) /
                      token_get_ival(p_store));
@@ -946,7 +953,9 @@ _process(Interpret *p_interpret, Token *p_token_store, Token *p_token_op,
    case TT_ADD:    _op_add(p_token_store, p_token_next, tt_highest);    break;
    case TT_SUB:    _op_sub(p_token_store, p_token_next, tt_highest);    break;
    case TT_MULT:   _op_mult(p_token_store, p_token_next, tt_highest);   break;
-   case TT_DIV:    _op_div(p_token_store, p_token_next, tt_highest);    break;
+   case TT_DIV:
+      _op_div(p_token_store, p_token_next, tt_highest, p_token_op);
+      break;
    case TT_EQ:     _op_eq(p_token_store, p_token_next, tt_highest);     break;
    case TT_NEQ:    _op_neq(p_token_store, p_token_next, tt_highest);    break;
    case TT_LT:     _op_lt(p_token_store, p_token_next, tt_highest);     break;
